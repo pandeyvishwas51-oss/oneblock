@@ -240,9 +240,10 @@ def pipeline(folder,Pipe=None,device=None,dtype=torch.float16,keep_gb=0):
         if name.startswith('_'): continue
         if not isinstance(v,list): parts[name]=v; continue
         if v[0] is None: parts[name]=None; continue
-        if v[0] not in ('diffusers','transformers') or not str(v[1]).isidentifier(): raise ValueError(f'{name}: only diffusers and transformers parts are loaded, not {v[0]}.{v[1]}')      # model_index.json is not trusted
-        C=getattr(importlib.import_module(v[0]),v[1])
-        if not isinstance(C,type): raise ValueError(f'{name}: {v[1]} is not a class')
+        if v[0] not in ('diffusers','transformers') or not str(v[1]).isidentifier() or not name.isidentifier(): raise ValueError(f'{name}: only diffusers and transformers parts are loaded, not {v[0]}.{v[1]}')      # model_index.json is not trusted
+        if any((folder/name).rglob('*.py')): raise ValueError(f'{name}: this part ships Python code, which oneblock does not run')
+        C=getattr(importlib.import_module(v[0]),v[1]); X=importlib.import_module('transformers')
+        if not (isinstance(C,type) and issubclass(C,(D.ModelMixin,D.SchedulerMixin,X.PreTrainedModel,X.PreTrainedTokenizerBase,X.ProcessorMixin,X.ImageProcessingMixin,X.FeatureExtractionMixin))): raise ValueError(f'{name}: {v[1]} is not a model, scheduler, tokenizer or processor')      # only these kinds, never a pipeline or an Auto class
         if not issubclass(C,nn.Module): parts[name]=C.from_pretrained(folder/name); continue
         with empty(): m=C.from_config(C.load_config(folder/name)) if hasattr(C,'load_config') else C(C.config_class.from_pretrained(folder/name))
         parts[name]=stream(m,folder,device,dtype,part=name+'/',keep_gb=keep_gb)
