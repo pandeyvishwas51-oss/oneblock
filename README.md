@@ -6,6 +6,8 @@
 
 ![A picture made by FLUX.2 klein 4B running through oneblock](docs/panda.jpg)
 
+[Website](https://pandeyvishwas51-oss.github.io/oneblock/) · [Guide: FLUX.2 klein in under 8 GB](https://pandeyvishwas51-oss.github.io/oneblock/flux-2-klein-low-memory-mac.html) · [30-second film](https://www.instagram.com/vishwas.creates/reel/DhbLlTbqZEW/) · [Product Hunt](https://www.producthunt.com/products/oneblock)
+
 Free, MIT, one Python file. Made for creators who cannot pay for cloud models or a bigger computer.
 
 ## Measured

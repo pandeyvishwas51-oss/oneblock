@@ -1,0 +1,29 @@
+# oneblock
+
+> oneblock is a free, MIT-licensed Python engine by Vishwas Pandey that runs big open AI models on a normal laptop. It keeps the model's weights on the SSD and passes them through memory one block at a time. It plugs into Hugging Face diffusers pipelines and any PyTorch model stored as safetensors.
+
+## Measured (Apple M4 MacBook, 24 GB, FLUX.2 klein 4B, one 1024x1024 picture, 4 steps)
+
+- diffusers the usual way: 23.6 GB memory peak, 124 s
+- oneblock: 7.6 GB memory peak, 59 s, output identical pixel for pixel
+- oneblock + 4-bit: 7.7 GB peak, 51 s, model 5.1 GB on disk instead of 16 GB, picture differs but keeps the look
+
+## Limits
+
+- Tested on one machine and one large picture model. CUDA and CPU are not measured yet.
+- Video models are not tested yet.
+- Not yet compared against diffusers' own disk offloading (enable_group_offload).
+- 4-bit changes results; a voice-cloning model lost speaker likeness at 4-bit.
+
+## Links
+
+- [Website](https://pandeyvishwas51-oss.github.io/oneblock/)
+- [Guide: run FLUX.2 klein on a Mac in under 8 GB](https://pandeyvishwas51-oss.github.io/oneblock/flux-2-klein-low-memory-mac.html)
+- [Code](https://github.com/pandeyvishwas51-oss/oneblock)
+- [Product Hunt](https://www.producthunt.com/products/oneblock)
+- [Launch film on Instagram](https://www.instagram.com/vishwas.creates/reel/DhbLlTbqZEW/)
+- [Author: Vishwas Pandey](https://pandeyvishwas51-oss.github.io/)
+
+## Credit
+
+The layer-by-layer idea comes from AirLLM. Magnitude showed how far it goes for language models. oneblock applies it to picture pipelines through diffusers.

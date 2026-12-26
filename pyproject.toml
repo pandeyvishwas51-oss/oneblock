@@ -1,7 +1,7 @@
 [project]
 name = "oneblock"
 version = "0.1.0"
-description = "Run big open picture, video and language models on a normal laptop: weights stay on the SSD and stream through memory one block at a time."
+description = "Run big open AI models on a normal laptop: weights stay on the SSD and stream through memory one block at a time."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
