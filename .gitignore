@@ -1,0 +1,5 @@
+models/
+.deps/
+__pycache__/
+*.png
+.DS_Store

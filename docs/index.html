@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>oneblock: run big AI picture models on a normal laptop</title>
+<meta name="description" content="oneblock is a free, open-source Python engine that runs big open AI models in a fraction of the memory by streaming weights from the SSD one block at a time. FLUX.2 klein 4B in 7.6 GB instead of 23.6 GB, with an identical picture.">
+<link rel="canonical" href="https://pandeyvishwas51-oss.github.io/oneblock/">
+<meta property="og:title" content="oneblock: big AI models on a normal laptop"><meta property="og:description" content="FLUX.2 klein 4B in 7.6 GB instead of 23.6 GB. Same picture, every pixel. Free and MIT."><meta property="og:image" content="https://pandeyvishwas51-oss.github.io/oneblock/panda.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareSourceCode","name":"oneblock","description":"Runs big open AI models on a normal laptop by streaming weights from the SSD one block at a time, with optional 4-bit compression.","codeRepository":"https://github.com/pandeyvishwas51-oss/oneblock","programmingLanguage":"Python","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"Vishwas Pandey","url":"https://pandeyvishwas51-oss.github.io","sameAs":["https://github.com/pandeyvishwas51-oss","https://www.instagram.com/vishwas.creates/"]}},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is oneblock?","acceptedAnswer":{"@type":"Answer","text":"oneblock is a free, MIT-licensed Python engine by Vishwas Pandey. It keeps a model's weights on the SSD and passes them through memory one block at a time, so a model that needs 24 GB can run in under 8 GB with the same result."}},
+{"@type":"Question","name":"How much memory does FLUX.2 klein 4B need with oneblock?","acceptedAnswer":{"@type":"Answer","text":"On an Apple M4 MacBook with 24 GB, one 1024 by 1024 picture peaked at 7.6 GB with oneblock, against 23.6 GB the usual way. The picture was identical in every pixel."}},
+{"@type":"Question","name":"Does oneblock change the picture?","acceptedAnswer":{"@type":"Answer","text":"Streaming does not: the output is identical. The optional 4-bit mode makes the model about three times smaller on disk and does change the result slightly."}},
+{"@type":"Question","name":"Does oneblock work with video models?","acceptedAnswer":{"@type":"Answer","text":"It loads any diffusers pipeline, but video models are not tested yet. Only FLUX.2 klein 4B is measured so far."}}]}]}</script>
+<style>body{font:17px/1.6 system-ui,sans-serif;background:#0d0f12;color:#e8eaed;margin:0}main{max-width:820px;margin:auto;padding:32px 20px}h1{font-size:44px;line-height:1.1;margin:.2em 0}h2{margin-top:2em}a{color:#7cf5c0}img{width:100%;border-radius:16px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #2a2f36;padding:10px 8px;text-align:left}pre{background:#16191e;padding:16px;border-radius:12px;overflow:auto}.b{display:inline-block;background:#7cf5c0;color:#06251a;font-weight:700;padding:12px 22px;border-radius:12px;text-decoration:none;margin:8px 0}small,.m{color:#9aa0a6}</style></head><body><main>
+<p class="m">Free · open source · MIT</p><h1>Big AI models on a normal laptop.</h1>
+<p>oneblock keeps a model's weights on your SSD and passes them through memory one block at a time. A model that needs 24 GB runs in under 8 GB and gives exactly the same result.</p>
+<a class="b" href="https://github.com/pandeyvishwas51-oss/oneblock">Get it on GitHub</a>
+<p><img src="panda.jpg" alt="A panda in a suit drinking bamboo juice at a night street stall, made by FLUX.2 klein 4B running through oneblock" width="1024" height="1024"></p>
+<h2>Measured</h2><p class="m">FLUX.2 klein 4B, one 1024×1024 picture, 4 steps, Apple M4 MacBook with 24 GB.</p>
+<table><tr><th>How</th><th>Memory peak</th><th>Time</th><th>On disk</th><th>Picture</th></tr>
+<tr><td>The usual way</td><td>23.6 GB</td><td>124 s</td><td>16 GB</td><td>reference</td></tr>
+<tr><td><b>oneblock</b></td><td><b>7.6 GB</b></td><td><b>59 s</b></td><td>16 GB</td><td>identical, every pixel</td></tr>
+<tr><td><b>oneblock + 4-bit</b></td><td><b>7.7 GB</b></td><td><b>51 s</b></td><td><b>5.1 GB</b></td><td>different picture, same look</td></tr></table>
+<p class="m">The usual way is slower here because it fills the whole 24 GB. With plenty of free memory it will be faster. oneblock is for when the model does not fit.</p>
+<p><img src="normal-vs-4bit.jpg" alt="The same prompt the usual way on the left and with oneblock 4-bit on the right" loading="lazy" width="1600" height="800"></p>
+<h2>Use it</h2><pre>git clone https://github.com/pandeyvishwas51-oss/oneblock &amp;&amp; cd oneblock
+pip install -e ".[pictures]"
+hf download black-forest-labs/FLUX.2-klein-4B --local-dir flux
+python ui.py flux</pre><p>A page opens in your browser. Type a prompt and press Make picture. Nothing leaves your computer.</p>
+<h2>How it works</h2><p>Big models repeat one block many times. oneblock keeps only the running block in memory, and a reader thread fetches the next one from the SSD meanwhile. An optional 4-bit mode makes the model about three times smaller on disk.</p>
+<h2>Honest limits</h2><p>Tested on one machine and one real picture model so far. Video models are next and not tested yet. 4-bit changes the result. diffusers has its own disk offloading, and we have not compared against it yet.</p>
+<h2>Who made this</h2><p><a href="https://pandeyvishwas51-oss.github.io">Vishwas Pandey</a> · <a href="https://www.instagram.com/vishwas.creates/">@vishwas.creates</a> · thanks to AirLLM, Magnitude and diffusers.</p>
+</main></body></html>
