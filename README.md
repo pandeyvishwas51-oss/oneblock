@@ -1,3 +1,5 @@
+<img src="docs/logo.png" width="120" alt="oneblock mascot: a smiling soft 3D block">
+
 # oneblock
 
 **Run big open AI models on a normal laptop.** The weights stay on your SSD and pass through memory one block at a time, so a model that needs 24 GB runs in under 8 GB and gives exactly the same result.
