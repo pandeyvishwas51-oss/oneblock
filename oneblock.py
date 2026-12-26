@@ -234,7 +234,7 @@ def _keys(j): return set().union(*([set(j)]+[_keys(v) for v in j.values()])) if 
 def pipeline(folder,Pipe=None,device=None,dtype=torch.float16,keep_gb=0):
     """A diffusers pipeline (picture, video, sound) with every part streamed: pipe=oneblock.pipeline('FOLDER'); pipe(prompt='a red fox').images[0]"""
     device=device or ('mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu')
-    import importlib; folder=Path(folder); parts={}; index=json.loads((folder/'model_index.json').read_text())
+    import importlib; folder=Path(folder).resolve(); parts={}; index=json.loads((folder/'model_index.json').read_text())
     D=importlib.import_module('diffusers'); Pipe=Pipe or getattr(D,str(index['_class_name']))
     if not (isinstance(Pipe,type) and issubclass(Pipe,D.DiffusionPipeline)): raise ValueError('not a diffusers pipeline')
     for name,v in index.items():
@@ -242,13 +242,14 @@ def pipeline(folder,Pipe=None,device=None,dtype=torch.float16,keep_gb=0):
         if not isinstance(v,list): parts[name]=v; continue
         if v[0] is None: parts[name]=None; continue
         if v[0] not in ('diffusers','transformers') or not str(v[1]).isidentifier() or not name.isidentifier(): raise ValueError(f'{name}: only diffusers and transformers parts are loaded, not {v[0]}.{v[1]}')      # model_index.json is not trusted
+        if not (folder/name).is_dir(): raise ValueError(f'{name}: no such part in {folder}')      # never fall through to a download by name
         if any((folder/name).rglob('*.py')): raise ValueError(f'{name}: this part ships Python code, which oneblock does not run')
         for c in (folder/name).glob('*config.json'):      # settings that would make the libraries fetch or run something else
             if _keys(json.loads(c.read_text()))&{'auto_map','backbone','use_pretrained_backbone','use_timm_backbone','backbone_config'}: raise ValueError(f'{name}/{c.name} asks for outside code or weights, which oneblock does not load')
         C=getattr(importlib.import_module(v[0]),v[1]); X=importlib.import_module('transformers')
         if not (isinstance(C,type) and issubclass(C,(D.ModelMixin,D.SchedulerMixin,X.PreTrainedModel,X.PreTrainedTokenizerBase,X.ProcessorMixin,X.ImageProcessingMixin,X.FeatureExtractionMixin))): raise ValueError(f'{name}: {v[1]} is not a model, scheduler, tokenizer or processor')      # only these kinds, never a pipeline or an Auto class
         if not issubclass(C,nn.Module): parts[name]=C.from_pretrained(folder/name,local_files_only=True); continue
-        with empty(): m=C.from_config(C.load_config(folder/name)) if hasattr(C,'load_config') else C(C.config_class.from_pretrained(folder/name))
+        with empty(): m=C.from_config(C.load_config(folder/name,local_files_only=True)) if hasattr(C,'load_config') else C(C.config_class.from_pretrained(folder/name,local_files_only=True))
         parts[name]=stream(m,folder,device,dtype,part=name+'/',keep_gb=keep_gb)
     return Pipe(**parts)
 

@@ -66,6 +66,7 @@ oneblock.stream(model, "folder-with-safetensors")      # then use the model as u
 - **Straight to the GPU.** On a Mac the bytes go from the SSD into graphics memory without a copy in between.
 - **4-bit.** Weights are stored in groups of 32 with 16 levels each, 4.5 bits per weight with everything counted, and expanded on the GPU.
 - **Safe files only.** It reads safetensors and refuses `.bin`/`.pt`, which can run hidden code.
+- **Local only.** A model folder can load only models, schedulers, tokenizers and processors from diffusers and transformers. Parts that ship Python code or ask for outside code are refused. Still, use models from sources you trust.
 
 ## Honest limits
 
