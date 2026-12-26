@@ -48,10 +48,14 @@ class Store:
         else: r=Path(where); s.all=[(str(p.relative_to(r)),p.stat().st_size) for p in sorted(r.rglob('*')) if p.is_file()]
         s.files=[f for f,_ in s.all if f.endswith('.safetensors') and f.startswith(part)]
         if not s.files: sys.exit(f'{where}: no safetensors files'+(' (only .bin/.pt, which can hide code)' if any(f.endswith(('.bin','.pt','.pth','.ckpt')) for f,_ in s.all) else ''))
+        size=dict(s.all)
         with ThreadPoolExecutor(8) as x:
             for f,(n,h) in zip(s.files,x.map(s._head,s.files)):
                 for k,v in h.items():
-                    if k!='__metadata__': s.t[(f,k)]=(v['dtype'],tuple(v['shape']),8+n+v['data_offsets'][0],v['data_offsets'][1]-v['data_offsets'][0])
+                    if k=='__metadata__': continue
+                    d,sh,(a,b)=v['dtype'],tuple(v['shape']),v['data_offsets']      # a model file is not trusted: every tensor must lie inside its file and be as long as its shape says
+                    if d not in T or not all(type(i) is int and i>=0 for i in (*sh,a,b)) or b-a!=math.prod(sh)*T[d].itemsize or 8+n+b>size[f]: raise ValueError(f'{f}: tensor {k} is damaged')
+                    s.t[(f,k)]=(d,sh,8+n+a,b-a)
     def _open(s,f): return open(Path(s.where)/f,'rb',buffering=0)
     def _bytes(s,f,a,b,o=None):
         """Bytes a to b of one file, into o if given."""
@@ -96,6 +100,7 @@ def pack(w):
     q=torch.bucketize((x-lo)/(b*R),(L[1:]+L[:-1])/2).to(torch.uint8).reshape(w.shape); return q[:,::2]|(q[:,1::2]<<4),torch.cat((a,b),-1).to(torch.uint8),torch.cat((r0,R),-1).squeeze(1)
 _metal={}
 def unpack(q,fit,row,dtype):
+    if not (q.dtype==fit.dtype==torch.uint8 and row.dtype==torch.float32 and q.ndim==2 and q.shape[1]*2%G==0 and fit.shape==(q.shape[0],q.shape[1]*2//G,2) and row.shape==(q.shape[0],2)): raise ValueError('damaged 4-bit weights')      # the GPU kernel trusts these sizes
     if q.device.type=='mps' and dtype in (torch.float16,torch.float32):      # one pass on the GPU, no temporary copies
         if dtype not in _metal: _metal[dtype]=torch.mps.compile_shader('kernel void unpack(device %s* out,constant uchar* q,constant uchar* fit,constant float* row,constant long& cols,uint i [[thread_position_in_grid]]){const float L[16]={%s}; uint g=i/%d,r=i/uint(cols); out[i]=row[2*r]+row[2*r+1]*(fit[2*g]+fit[2*g+1]*L[(q[i>>1]>>((i&1)*4))&15]);}'%('half' if dtype==torch.float16 else 'float',','.join(map(str,LEVEL)),G))
         out=torch.empty(q.shape[0],q.shape[1]*2,dtype=dtype,device=q.device); _metal[dtype].unpack(out,q,fit,row,out.shape[1]); return out
@@ -229,12 +234,15 @@ def pipeline(folder,Pipe=None,device=None,dtype=torch.float16,keep_gb=0):
     """A diffusers pipeline (picture, video, sound) with every part streamed: pipe=oneblock.pipeline('FOLDER'); pipe(prompt='a red fox').images[0]"""
     device=device or ('mps' if torch.backends.mps.is_available() else 'cuda' if torch.cuda.is_available() else 'cpu')
     import importlib; folder=Path(folder); parts={}; index=json.loads((folder/'model_index.json').read_text())
-    Pipe=Pipe or getattr(importlib.import_module('diffusers'),index['_class_name'])
+    D=importlib.import_module('diffusers'); Pipe=Pipe or getattr(D,str(index['_class_name']))
+    if not (isinstance(Pipe,type) and issubclass(Pipe,D.DiffusionPipeline)): raise ValueError('not a diffusers pipeline')
     for name,v in index.items():
         if name.startswith('_'): continue
         if not isinstance(v,list): parts[name]=v; continue
         if v[0] is None: parts[name]=None; continue
+        if v[0] not in ('diffusers','transformers') or not str(v[1]).isidentifier(): raise ValueError(f'{name}: only diffusers and transformers parts are loaded, not {v[0]}.{v[1]}')      # model_index.json is not trusted
         C=getattr(importlib.import_module(v[0]),v[1])
+        if not isinstance(C,type): raise ValueError(f'{name}: {v[1]} is not a class')
         if not issubclass(C,nn.Module): parts[name]=C.from_pretrained(folder/name); continue
         with empty(): m=C.from_config(C.load_config(folder/name)) if hasattr(C,'load_config') else C(C.config_class.from_pretrained(folder/name))
         parts[name]=stream(m,folder,device,dtype,part=name+'/',keep_gb=keep_gb)
